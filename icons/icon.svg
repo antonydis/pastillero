@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#5B7FE8"/>
+      <stop offset="100%" stop-color="#4A6DD4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Pill capsule shape -->
+  <g transform="translate(256,256)">
+    <!-- Capsule body -->
+    <rect x="-60" y="-120" width="120" height="240" rx="60" fill="white" opacity="0.95"/>
+    <!-- Dividing line -->
+    <line x1="-60" y1="0" x2="60" y2="0" stroke="#5B7FE8" stroke-width="3" opacity="0.3"/>
+    <!-- Top half slightly different -->
+    <rect x="-60" y="-120" width="120" height="120" rx="60" fill="white" opacity="0.15"/>
+    <!-- Check mark -->
+    <g transform="translate(0, 10)">
+      <polyline points="-25,0 -8,18 28,-18" fill="none" stroke="#4CAF82" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+</svg>

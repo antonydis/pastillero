@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FAFAF7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Pastillero">
+  <meta name="description" content="Tu recordatorio de medicamentos, simple y confiable">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <title>Pastillero</title>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============ HEADER ============ -->
+  <header class="header">
+    <div class="header-top">
+      <h1>Pastillero</h1>
+      <div class="header-actions">
+        <!-- intentionally minimal -->
+      </div>
+    </div>
+    <div class="header-date" id="header-date">Hoy</div>
+  </header>
+
+  <!-- ============ TODAY VIEW ============ -->
+  <main class="view active" id="view-today">
+    <div class="date-nav" id="date-nav">
+      <button class="date-nav-btn" id="date-prev" aria-label="Día anterior">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="date-nav-label" id="date-today-btn" aria-label="Ir a hoy"></button>
+      <button class="date-nav-btn" id="date-next" aria-label="Día siguiente">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <div class="day-progress" id="day-progress">
+      <div class="progress-ring-container"></div>
+      <div class="day-progress-info">
+        <h2></h2>
+        <p></p>
+      </div>
+    </div>
+
+    <div class="dose-list" id="dose-list">
+      <!-- Dose cards rendered by JS -->
+    </div>
+  </main>
+
+  <!-- ============ DASHBOARD VIEW ============ -->
+  <section class="view" id="view-dashboard">
+    <div style="padding: var(--space-md) var(--space-lg) 0">
+      <h2 style="font-size:var(--text-lg);font-weight:700;margin-bottom:var(--space-md)">Tu progreso</h2>
+    </div>
+    <div class="dashboard-cards" id="dashboard-cards">
+      <!-- Rendered by JS -->
+    </div>
+  </section>
+
+  <!-- ============ HISTORY VIEW ============ -->
+  <section class="view" id="view-history">
+    <div style="padding: var(--space-md) var(--space-lg) 0">
+      <h2 style="font-size:var(--text-lg);font-weight:700;margin-bottom:var(--space-md)">Historial</h2>
+    </div>
+
+    <div class="history-controls">
+      <select id="history-med-filter">
+        <option value="all">Todos</option>
+      </select>
+    </div>
+
+    <div class="export-btns" style="padding:0 var(--space-lg);margin-bottom:var(--space-md)">
+      <button id="export-csv">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        CSV
+      </button>
+      <button id="export-pdf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        PDF
+      </button>
+    </div>
+
+    <div class="history-list" id="history-list">
+      <!-- Rendered by JS -->
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS VIEW ============ -->
+  <section class="view" id="view-settings">
+    <div style="padding: var(--space-md) var(--space-lg) 0">
+      <h2 style="font-size:var(--text-lg);font-weight:700;margin-bottom:var(--space-lg)">Ajustes</h2>
+    </div>
+
+    <div class="settings-section">
+      <h3>Tu nombre</h3>
+      <input type="text" id="settings-name" placeholder="Para el resumen compartido" autocomplete="name">
+    </div>
+
+    <div class="settings-section">
+      <h3>Medicamentos</h3>
+      <div id="med-list">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>Recordatorios</h3>
+      <p style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-md)">
+        Agrega alarmas a tu calendario para que suenen aunque la app esté cerrada.
+      </p>
+      <button class="btn-secondary" id="generate-ics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;margin-right:8px;vertical-align:middle"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Agregar recordatorios al calendario
+      </button>
+    </div>
+
+    <div class="settings-section" style="padding-bottom:120px">
+      <p style="font-size:var(--text-xs);color:var(--text-muted);text-align:center">
+        Tus datos se guardan solo en este dispositivo.
+        <br>Nada se comparte sin tu permiso.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ FAB ============ -->
+  <button class="fab" id="fab" aria-label="Agregar medicamento">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+  </button>
+
+  <!-- ============ BOTTOM NAV ============ -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button class="nav-item active" data-view="today">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Hoy</span>
+      </button>
+      <button class="nav-item" data-view="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Progreso</span>
+      </button>
+      <button class="nav-item" data-view="history">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>Historial</span>
+      </button>
+      <button class="nav-item" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- ============ ADD/EDIT MEDICATION PANEL ============ -->
+<div class="panel" id="med-panel">
+  <div class="panel-header">
+    <h2>Nuevo medicamento</h2>
+    <button class="panel-close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+
+  <div class="panel-body" id="med-form">
+    <!-- Step 1: Identify -->
+    <p style="font-size:var(--text-sm);color:var(--text-secondary);font-weight:600;margin-bottom:var(--space-md)">Paso 1 · El medicamento</p>
+
+    <div class="photo-capture" id="photo-capture-area">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+      <p>Toca para tomar foto de la caja<br><small style="color:var(--text-muted)">o escribe los datos abajo</small></p>
+    </div>
+    <input type="file" id="photo-input" accept="image/*" capture="environment" class="hidden">
+    <img id="photo-preview" class="photo-preview hidden" alt="Foto de la caja">
+    <div id="ocr-status" class="mt-sm"></div>
+
+    <div class="form-group mt-md">
+      <label class="form-label" for="med-name">Nombre del medicamento *</label>
+      <input type="text" id="med-name" placeholder="Ej: Omeprazol" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="med-lab">Laboratorio</label>
+      <input type="text" id="med-lab" placeholder="Ej: Bayer" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="med-strength">Concentración</label>
+      <input type="text" id="med-strength" placeholder="Ej: 500mg" autocomplete="off">
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Step 2: Schedule -->
+    <p style="font-size:var(--text-sm);color:var(--text-secondary);font-weight:600;margin-bottom:var(--space-md)">Paso 2 · Cómo se toma</p>
+
+    <div class="form-group">
+      <label class="form-label">Dosis por toma</label>
+      <div class="dose-builder">
+        <div class="dose-qty-wrap">
+          <button class="dose-qty-btn" id="dose-qty-minus" aria-label="Menos">−</button>
+          <input type="number" id="med-dose-qty" value="1" min="0.5" step="0.5" inputmode="decimal" class="dose-qty-input">
+          <button class="dose-qty-btn" id="dose-qty-plus" aria-label="Más">+</button>
+        </div>
+        <select id="med-dose-unit" class="dose-unit-select">
+          <option value="pastilla">pastilla(s)</option>
+          <option value="cápsula">cápsula(s)</option>
+          <option value="comprimido">comprimido(s)</option>
+          <option value="gota">gota(s)</option>
+          <option value="cucharada">cucharada(s)</option>
+          <option value="cucharadita">cucharadita(s)</option>
+          <option value="ml">ml</option>
+          <option value="sobre">sobre(s)</option>
+          <option value="parche">parche(s)</option>
+          <option value="inhalación">inhalación(es)</option>
+          <option value="otro">otro...</option>
+        </select>
+      </div>
+      <input type="text" id="med-dose-custom" placeholder="Escribe la dosis" autocomplete="off" class="hidden mt-sm">
+      <input type="hidden" id="med-dose">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Horarios</label>
+      <div class="presets">
+        <button class="preset-btn active" data-count="1">1x/día</button>
+        <button class="preset-btn" data-count="2">2x/día</button>
+        <button class="preset-btn" data-count="3">3x/día</button>
+      </div>
+      <div class="time-slots" id="time-slots">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Días</label>
+      <div class="day-chips" id="day-chips">
+        <button class="day-chip selected" data-day="lun">L</button>
+        <button class="day-chip selected" data-day="mar">M</button>
+        <button class="day-chip selected" data-day="mie">X</button>
+        <button class="day-chip selected" data-day="jue">J</button>
+        <button class="day-chip selected" data-day="vie">V</button>
+        <button class="day-chip selected" data-day="sab">S</button>
+        <button class="day-chip selected" data-day="dom">D</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Color</label>
+      <div class="color-options" id="color-options">
+        <button class="color-option selected" data-color="#5B7FE8" style="background:#5B7FE8"></button>
+        <button class="color-option" data-color="#4CAF82" style="background:#4CAF82"></button>
+        <button class="color-option" data-color="#E8A940" style="background:#E8A940"></button>
+        <button class="color-option" data-color="#D45D5D" style="background:#D45D5D"></button>
+        <button class="color-option" data-color="#9B6FD4" style="background:#9B6FD4"></button>
+        <button class="color-option" data-color="#E87FA0" style="background:#E87FA0"></button>
+        <button class="color-option" data-color="#45B7C4" style="background:#45B7C4"></button>
+        <button class="color-option" data-color="#8D8D8D" style="background:#8D8D8D"></button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="med-notes">Notas (opcional)</label>
+      <textarea id="med-notes" rows="2" placeholder="Ej: tomar con alimentos"></textarea>
+    </div>
+
+    <button class="btn-primary" id="med-save-btn">Guardar medicamento</button>
+
+    <button class="btn-danger mt-md hidden" id="med-delete-btn">Eliminar medicamento</button>
+
+    <div style="height:var(--space-2xl)"></div>
+  </div>
+</div>
+
+<!-- ============ UNDO TOAST ============ -->
+<div class="undo-toast" id="undo-toast" role="alert" aria-live="polite">
+  Toma registrada
+  <button id="undo-btn">Deshacer</button>
+</div>
+
+<!-- ============ CONFIRM DIALOG ============ -->
+<div class="dialog-overlay" id="confirm-dialog">
+  <div class="dialog">
+    <h3></h3>
+    <p></p>
+    <div class="dialog-actions">
+      <button data-action="cancel" style="background:var(--bg-subtle)">Cancelar</button>
+      <button data-action="confirm" style="background:var(--red);color:white">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+<!-- Service Worker registration -->
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('service-worker.js');
+  }
+</script>
+
+</body>
+</html>
