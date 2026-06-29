@@ -10,7 +10,8 @@ Aplicación web instalable (PWA) para el seguimiento de medicamentos. Diseñada 
 - **Dashboard**: progreso del día, racha de días perfectos, adherencia semanal
 - **Historial**: navegable por día y medicamento, exportable a CSV y PDF
 - **Compartir resumen**: envía el estado del día por WhatsApp con un toque
-- **Recordatorios**: genera un archivo `.ics` para agregar alarmas al calendario del celular
+- **Alarmas dentro de la app**: aviso en pantalla, sonido y notificación cuando es hora de tomar un medicamento (mientras la app está abierta)
+- **Primer uso guiado**: pide nombre, edad y medicamentos antes de empezar a usar la app
 - **Funciona offline**: todo se guarda en el dispositivo, no necesita internet después de instalar
 
 ## Stack
@@ -25,8 +26,8 @@ HTML + CSS + JavaScript vanilla. Sin frameworks, sin build step. Un solo `index.
 
 1. Abre la URL en el navegador del celular
 2. Toca "Agregar a pantalla de inicio" (Android) o Compartir → "Agregar a inicio" (iPhone)
-3. Abre la app y agrega tus medicamentos
-4. En Ajustes → "Agregar recordatorios al calendario" para que suenen alarmas
+3. La primera vez te pedirá tu nombre, edad y medicamentos
+4. En Ajustes → "Activar alarmas" para recibir también notificaciones del sistema
 
 ## Deploy en GitHub Pages
 

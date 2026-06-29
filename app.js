@@ -778,12 +778,9 @@
     // Title
     panel.querySelector('.panel-header h2').textContent = med ? 'Editar medicamento' : 'Nuevo medicamento';
 
-    // Step 1 fields
     $('#med-name').value = med ? med.name : '';
-    $('#med-lab').value = med ? med.lab || '' : '';
-    $('#med-strength').value = med ? med.strength || '' : '';
 
-    // Step 2 fields — dose builder
+    // Dose builder
     if (med && med.dose) {
       const doseMatch = med.dose.match(/^([\d.,]+)\s*(.+)$/);
       if (doseMatch) {
@@ -820,12 +817,6 @@
     const selectedDays = med ? med.schedules[0]?.days || DAY_KEYS : DAY_KEYS;
     $$('#day-chips .day-chip').forEach(chip => {
       chip.classList.toggle('selected', selectedDays.includes(chip.dataset.day));
-    });
-
-    // Color
-    const selColor = med ? med.color : MED_COLORS[medications.length % MED_COLORS.length];
-    $$('#color-options .color-option').forEach(opt => {
-      opt.classList.toggle('selected', opt.dataset.color === selColor);
     });
 
     // Delete button
@@ -896,7 +887,8 @@
     const days = $$('#day-chips .day-chip.selected').map(c => c.dataset.day);
     if (days.length === 0) return;
 
-    const color = $('.color-option.selected')?.dataset.color || MED_COLORS[0];
+    const existingMed = editingMedId ? medications.find(m => m.id === editingMedId) : null;
+    const color = existingMed ? existingMed.color : MED_COLORS[medications.length % MED_COLORS.length];
 
     // Compose dose from builder
     const qty = parseFloat($('#med-dose-qty').value) || 1;
@@ -917,13 +909,11 @@
     const med = {
       id: editingMedId || uid(),
       name,
-      lab: $('#med-lab').value.trim(),
-      strength: $('#med-strength').value.trim(),
       dose,
       color,
       notes: $('#med-notes').value.trim(),
       schedules: times.map(t => ({ time: t, days: [...days] })),
-      createdAt: editingMedId ? (medications.find(m => m.id === editingMedId)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+      createdAt: existingMed ? existingMed.createdAt : new Date().toISOString()
     };
 
     await dbPut('medications', med);
@@ -992,134 +982,65 @@
     overlay.querySelector('[data-action="cancel"]').addEventListener('click', cleanup);
   }
 
-  // ---- ICS Calendar Export ----
+  // ---- In-app Alarm ----
 
-  function generateICS() {
-    if (medications.length === 0) return;
+  let alarmAudioCtx = null;
+  const dismissedAlarms = new Set();
 
-    const lines = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Pastillero//ES',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH'
-    ];
-
-    const baseUrl = window.location.origin + window.location.pathname;
-
-    for (const med of medications) {
-      for (const sched of med.schedules) {
-        const [h, m] = sched.time.split(':');
-        const byDay = sched.days.map(d => {
-          const map = { dom: 'SU', lun: 'MO', mar: 'TU', mie: 'WE', jue: 'TH', vie: 'FR', sab: 'SA' };
-          return map[d];
-        }).filter(Boolean).join(',');
-
-        const now = new Date();
-        const dtstart = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}T${h}${m}00`;
-        const eventUid = `${med.id}-${sched.time}@pastillero`;
-
-        lines.push('BEGIN:VEVENT');
-        lines.push(`UID:${eventUid}`);
-        lines.push(`DTSTART:${dtstart}`);
-        lines.push(`DURATION:PT5M`);
-        lines.push(`RRULE:FREQ=WEEKLY;BYDAY=${byDay}`);
-        lines.push(`SUMMARY:${med.name} - ${med.dose}`);
-        lines.push(`DESCRIPTION:Toca tomar ${med.name} (${med.dose}). Abre Pastillero: ${baseUrl}?ir=${med.id}`);
-        lines.push(`URL:${baseUrl}?ir=${med.id}`);
-        lines.push('BEGIN:VALARM');
-        lines.push('TRIGGER:PT0M');
-        lines.push('ACTION:DISPLAY');
-        lines.push(`DESCRIPTION:Tomar ${med.name}`);
-        lines.push('END:VALARM');
-        lines.push('END:VEVENT');
-      }
-    }
-
-    lines.push('END:VCALENDAR');
-
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
-    downloadBlob(blob, 'pastillero_recordatorios.ics');
-  }
-
-  // ---- Photo / OCR (Tesseract placeholder) ----
-
-  function handlePhotoCapture(file) {
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const preview = $('#photo-preview');
-      if (preview) {
-        preview.src = e.target.result;
-        preview.classList.remove('hidden');
-      }
-      $('#photo-capture-area').classList.add('hidden');
-
-      // Try OCR if Tesseract is loaded
-      if (window.Tesseract) {
-        runOCR(e.target.result);
-      } else {
-        // Show message that OCR is not available
-        const ocrMsg = $('#ocr-status');
-        if (ocrMsg) {
-          ocrMsg.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm)">Escribe los datos de la caja a mano</p>';
-        }
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  async function runOCR(imageData) {
-    const status = $('#ocr-status');
-    if (!status) return;
-
-    status.innerHTML = '<div class="ocr-loading"><div class="spinner"></div>Leyendo la caja...</div>';
-
+  function playAlarmSound() {
     try {
-      const result = await Tesseract.recognize(imageData, 'spa');
-      const text = result.data.text;
+      if (!alarmAudioCtx) alarmAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = alarmAudioCtx;
+      [0, 350, 700].forEach(delay => {
+        setTimeout(() => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.value = 0.15;
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.25);
+        }, delay);
+      });
+    } catch (e) { /* audio not available */ }
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 200]);
+  }
 
-      // Simple heuristic to extract name/lab/strength
-      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+  function showAlarmBanner(med, log) {
+    const banner = $('#alarm-banner');
+    if (!banner) return;
+    $('#alarm-banner-detail').textContent = `${med.name} · ${med.dose} · ${formatTime(log.scheduledTime)}`;
+    banner.classList.add('show');
+    banner.dataset.logId = log.id;
+    playAlarmSound();
 
-      if (lines.length > 0 && !$('#med-name').value) {
-        $('#med-name').value = lines[0];
-      }
-
-      // Look for mg/ml patterns
-      const strengthMatch = text.match(/(\d+\s*(?:mg|ml|mcg|g|ui|µg))/i);
-      if (strengthMatch && !$('#med-strength').value) {
-        $('#med-strength').value = strengthMatch[1];
-      }
-
-      status.innerHTML = '<p style="color:var(--green);font-size:var(--text-sm)">Texto detectado. Revisa y corrige si es necesario.</p>';
-    } catch (e) {
-      status.innerHTML = '<p style="color:var(--text-muted);font-size:var(--text-sm)">No se pudo leer. Escribe los datos a mano.</p>';
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('Pastillero', {
+        body: `Es hora de tomar ${med.name} (${med.dose})`,
+        tag: log.id
+      });
     }
   }
 
-  // ---- Notifications (local, when app is open) ----
+  function hideAlarmBanner() {
+    const banner = $('#alarm-banner');
+    if (banner) banner.classList.remove('show');
+  }
 
-  function checkLocalNotifications() {
-    if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
+  function checkLocalAlarms() {
     const now = nowMinutes();
     const today = dateStr(new Date());
 
     dbGetByIndex('doseLogs', 'byDate', today).then(logs => {
       for (const log of logs) {
         if (log.status !== 'pending') continue;
+        if (dismissedAlarms.has(log.id)) continue;
         const schedMin = timeToMinutes(log.scheduledTime);
         if (now >= schedMin && now <= schedMin + 2) {
           const med = medications.find(m => m.id === log.medicationId);
-          if (med) {
-            new Notification('Pastillero', {
-              body: `Es hora de tomar ${med.name} (${med.dose})`,
-              icon: '/icons/icon-192.png',
-              tag: log.id
-            });
-          }
+          if (med) showAlarmBanner(med, log);
         }
       }
     });
@@ -1129,6 +1050,193 @@
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission();
     }
+  }
+
+  function updateAlarmsStatus() {
+    const statusEl = $('#alarms-status');
+    if (!statusEl) return;
+    if (!('Notification' in window)) {
+      statusEl.textContent = 'Tu navegador no soporta notificaciones, pero la alarma en pantalla funciona igual mientras la app está abierta.';
+    } else if (Notification.permission === 'granted') {
+      statusEl.textContent = 'Alarmas activadas.';
+    } else {
+      statusEl.textContent = 'Las alarmas en pantalla siempre funcionan mientras tienes la app abierta. Actívalas para recibir también un aviso del sistema.';
+    }
+  }
+
+  // ---- Onboarding ----
+
+  let onboardMeds = [];
+
+  function renderOnboardTimeSlots(times) {
+    const container = $('#onboard-time-slots');
+    container.innerHTML = '';
+    times.forEach((t, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'time-slot';
+      slot.innerHTML = `
+        <input type="time" value="${t}" data-index="${i}">
+        ${times.length > 1 ? `<button class="remove-time" data-index="${i}">${ICONS.x}</button>` : ''}`;
+      container.appendChild(slot);
+    });
+    const addBtn = document.createElement('button');
+    addBtn.className = 'add-time-btn';
+    addBtn.innerHTML = `${ICONS.plus} Otra hora`;
+    addBtn.addEventListener('click', () => {
+      const current = getOnboardTimes();
+      const lastTime = current[current.length - 1] || '08:00';
+      const [h] = lastTime.split(':').map(Number);
+      const nextH = (h + 8) % 24;
+      current.push(String(nextH).padStart(2, '0') + ':00');
+      renderOnboardTimeSlots(current);
+    });
+    container.appendChild(addBtn);
+    container.querySelectorAll('.remove-time').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const times = getOnboardTimes();
+        times.splice(parseInt(btn.dataset.index), 1);
+        renderOnboardTimeSlots(times);
+      });
+    });
+  }
+
+  function getOnboardTimes() {
+    return [...$('#onboard-time-slots').querySelectorAll('input[type="time"]')].map(i => i.value).filter(Boolean);
+  }
+
+  function renderOnboardMedList() {
+    const listEl = $('#onboard-med-list');
+    if (!listEl) return;
+    listEl.innerHTML = onboardMeds.map((m, i) => `
+      <div class="onboard-med-item">
+        <div class="onboard-med-item-info">
+          <div class="onboard-med-item-name">${m.name}</div>
+          <div class="onboard-med-item-detail">${m.dose} · ${m.schedules.map(s => formatTime(s.time)).join(', ')}</div>
+        </div>
+        <button data-remove-onboard="${i}" aria-label="Quitar">${ICONS.trash}</button>
+      </div>`).join('');
+    listEl.querySelectorAll('[data-remove-onboard]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        onboardMeds.splice(parseInt(btn.dataset.removeOnboard), 1);
+        renderOnboardMedList();
+      });
+    });
+  }
+
+  function resetOnboardMedForm() {
+    $('#onboard-med-name').value = '';
+    $('#onboard-med-dose-qty').value = 1;
+    $('#onboard-med-dose-unit').value = 'pastilla';
+    $('#onboard-med-dose-custom').value = '';
+    $('#onboard-med-dose-custom').classList.add('hidden');
+    renderOnboardTimeSlots(['08:00']);
+    $$('#onboard-day-chips .day-chip').forEach(chip => chip.classList.add('selected'));
+    $$('[data-onboard-count]').forEach(b => b.classList.toggle('active', b.dataset.onboardCount === '1'));
+  }
+
+  async function finishOnboarding() {
+    const name = $('#onboard-name').value.trim();
+    const age = $('#onboard-age').value.trim();
+
+    await dbPut('settings', { key: 'userName', value: name });
+    await dbPut('settings', { key: 'profile', value: { name, age, onboarded: true } });
+
+    for (const m of onboardMeds) {
+      await dbPut('medications', m);
+    }
+    await loadMedications();
+    await ensureDoseLogsForDate(new Date());
+
+    $('#onboarding').classList.add('hidden');
+    switchView('today');
+  }
+
+  function initOnboarding() {
+    onboardMeds = [];
+    renderOnboardTimeSlots(['08:00']);
+    $('#onboarding').classList.remove('hidden');
+
+    $('#onboard-profile-next').addEventListener('click', () => {
+      $('#onboard-step-profile').classList.remove('active');
+      $('#onboard-step-meds').classList.add('active');
+    });
+
+    $$('[data-onboard-count]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('[data-onboard-count]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const presets = { 1: ['08:00'], 2: ['08:00', '20:00'], 3: ['08:00', '14:00', '21:00'] };
+        renderOnboardTimeSlots(presets[btn.dataset.onboardCount] || ['08:00']);
+      });
+    });
+
+    $$('#onboard-day-chips .day-chip').forEach(chip => {
+      chip.addEventListener('click', () => chip.classList.toggle('selected'));
+    });
+
+    $('#onboard-dose-qty-minus').addEventListener('click', () => {
+      const input = $('#onboard-med-dose-qty');
+      const v = parseFloat(input.value) || 1;
+      if (v > 0.5) input.value = v - 0.5;
+    });
+    $('#onboard-dose-qty-plus').addEventListener('click', () => {
+      const input = $('#onboard-med-dose-qty');
+      const v = parseFloat(input.value) || 0;
+      input.value = v + 0.5;
+    });
+    $('#onboard-med-dose-unit').addEventListener('change', () => {
+      const custom = $('#onboard-med-dose-custom');
+      if ($('#onboard-med-dose-unit').value === 'otro') {
+        custom.classList.remove('hidden');
+        custom.focus();
+      } else {
+        custom.classList.add('hidden');
+      }
+    });
+
+    $('#onboard-add-med-btn').addEventListener('click', () => {
+      const name = $('#onboard-med-name').value.trim();
+      if (!name) { $('#onboard-med-name').focus(); return; }
+
+      const times = getOnboardTimes();
+      if (times.length === 0) return;
+
+      const days = $$('#onboard-day-chips .day-chip.selected').map(c => c.dataset.day);
+      if (days.length === 0) return;
+
+      const qty = parseFloat($('#onboard-med-dose-qty').value) || 1;
+      const unitSel = $('#onboard-med-dose-unit');
+      let unit = unitSel.value;
+      if (unit === 'otro') {
+        unit = $('#onboard-med-dose-custom').value.trim() || 'dosis';
+      } else if (qty !== 1) {
+        const plurals = {
+          pastilla: 'pastillas', cápsula: 'cápsulas', comprimido: 'comprimidos',
+          gota: 'gotas', cucharada: 'cucharadas', cucharadita: 'cucharaditas',
+          sobre: 'sobres', parche: 'parches', inhalación: 'inhalaciones'
+        };
+        unit = plurals[unit] || unit;
+      }
+      const dose = `${qty} ${unit}`;
+      const color = MED_COLORS[onboardMeds.length % MED_COLORS.length];
+
+      onboardMeds.push({
+        id: uid(),
+        name,
+        dose,
+        color,
+        notes: '',
+        schedules: times.map(t => ({ time: t, days: [...days] })),
+        createdAt: new Date().toISOString()
+      });
+
+      renderOnboardMedList();
+      resetOnboardMedForm();
+      showSuccessToast('Medicamento agregado a la lista');
+    });
+
+    $('#onboard-finish-btn').addEventListener('click', finishOnboarding);
+    $('#onboard-skip-btn').addEventListener('click', finishOnboarding);
   }
 
   // ---- Load & Init ----
@@ -1186,24 +1294,6 @@
       chip.addEventListener('click', () => chip.classList.toggle('selected'));
     });
 
-    // Color options
-    $$('#color-options .color-option').forEach(opt => {
-      opt.addEventListener('click', () => {
-        $$('#color-options .color-option').forEach(o => o.classList.remove('selected'));
-        opt.classList.add('selected');
-      });
-    });
-
-    // Photo capture
-    const photoInput = $('#photo-input');
-    if (photoInput) {
-      photoInput.addEventListener('change', (e) => handlePhotoCapture(e.target.files[0]));
-    }
-    const captureArea = $('#photo-capture-area');
-    if (captureArea) {
-      captureArea.addEventListener('click', () => photoInput?.click());
-    }
-
     // Undo toast
     $('#undo-btn').addEventListener('click', handleUndo);
 
@@ -1250,9 +1340,6 @@
     $('#export-csv')?.addEventListener('click', exportCSV);
     $('#export-pdf')?.addEventListener('click', exportPDF);
 
-    // ICS
-    $('#generate-ics')?.addEventListener('click', generateICS);
-
     // Settings name
     const nameInput = $('#settings-name');
     if (nameInput) {
@@ -1261,24 +1348,39 @@
       });
     }
 
-    // Notification permission
-    requestNotificationPermission();
+    // Alarms
+    $('#enable-alarms-btn')?.addEventListener('click', () => {
+      requestNotificationPermission();
+      setTimeout(updateAlarmsStatus, 300);
+    });
+    updateAlarmsStatus();
 
-    // Check notifications every minute
-    setInterval(checkLocalNotifications, 60000);
-    checkLocalNotifications();
+    $('#alarm-banner-dismiss')?.addEventListener('click', () => {
+      const logId = $('#alarm-banner').dataset.logId;
+      if (logId) dismissedAlarms.add(logId);
+      hideAlarmBanner();
+    });
+
+    // Check alarms every 30 seconds
+    setInterval(checkLocalAlarms, 30000);
+    checkLocalAlarms();
 
     // Auto-refresh today view every minute
     setInterval(() => {
       if (currentView === 'today' && isToday(viewDate)) renderTodayView();
     }, 60000);
 
-    // Start
-    switchView('today');
+    // Onboarding or start
+    const profile = await dbGet('settings', 'profile');
+    if (!profile || !profile.onboarded) {
+      initOnboarding();
+    } else {
+      switchView('today');
+    }
   }
 
   // Expose for inline handlers
-  window.Pastillero = { init, exportCSV, exportPDF, generateICS };
+  window.Pastillero = { init, exportCSV, exportPDF };
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

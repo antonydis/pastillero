@@ -1532,3 +1532,184 @@ body.large-text .dose-name {
 body.large-text .header h1 {
   font-size: var(--text-2xl);
 }
+
+/* ---- Tap responsiveness (avoid mobile click delays) ---- */
+
+button, .nav-item, .day-chip, .preset-btn {
+  touch-action: manipulation;
+}
+
+.btn-text {
+  display: block;
+  width: 100%;
+  text-align: center;
+  padding: var(--space-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* ---- In-app alarm banner ---- */
+
+.alarm-banner {
+  position: fixed;
+  top: var(--space-md);
+  left: var(--space-md);
+  right: var(--space-md);
+  max-width: 448px;
+  margin: 0 auto;
+  background: var(--red);
+  color: var(--text-inverse);
+  border-radius: var(--radius);
+  padding: var(--space-md) var(--space-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  box-shadow: var(--shadow-elevated);
+  z-index: 900;
+  transform: translateY(-120%);
+  opacity: 0;
+  transition: transform 300ms var(--ease), opacity 300ms var(--ease);
+}
+
+.alarm-banner.show {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.alarm-banner-icon svg {
+  width: 28px;
+  height: 28px;
+  animation: alarm-shake 700ms ease-in-out infinite;
+}
+
+@keyframes alarm-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(12deg); }
+}
+
+.alarm-banner-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.alarm-banner-text strong {
+  font-size: var(--text-base);
+}
+
+.alarm-banner-text span {
+  font-size: var(--text-sm);
+  opacity: 0.9;
+}
+
+.alarm-banner-dismiss {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+}
+
+.alarm-banner-dismiss svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---- Onboarding ---- */
+
+.onboarding {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.onboarding.hidden {
+  display: none;
+}
+
+.onboarding-step {
+  display: none;
+  flex-direction: column;
+  flex: 1;
+  min-height: 100dvh;
+  overflow-y: auto;
+}
+
+.onboarding-step.active {
+  display: flex;
+}
+
+.onboarding-content {
+  flex: 1;
+  padding: var(--space-2xl) var(--space-lg) var(--space-lg);
+}
+
+.onboarding-content h1 {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  margin-bottom: var(--space-sm);
+}
+
+.onboarding-sub {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-xl);
+}
+
+.onboarding-actions {
+  padding: var(--space-lg);
+  padding-bottom: max(var(--space-lg), env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.onboard-med-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+}
+
+.onboard-med-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-card);
+}
+
+.onboard-med-item-info {
+  flex: 1;
+}
+
+.onboard-med-item-name {
+  font-weight: 600;
+}
+
+.onboard-med-item-detail {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.onboard-med-item button {
+  color: var(--text-muted);
+  padding: var(--space-xs);
+}
+
+.onboard-med-item button svg {
+  width: 20px;
+  height: 20px;
+}

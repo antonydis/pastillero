@@ -20,7 +20,110 @@
 </head>
 <body>
 
-<div class="app">
+<!-- ============ ONBOARDING ============ -->
+<div class="onboarding hidden" id="onboarding">
+  <div class="onboarding-step active" id="onboard-step-profile">
+    <div class="onboarding-content">
+      <h1>Hola</h1>
+      <p class="onboarding-sub">Antes de empezar, cuéntanos un poco de ti.</p>
+      <div class="form-group">
+        <label class="form-label" for="onboard-name">¿Cómo te llamas?</label>
+        <input type="text" id="onboard-name" placeholder="Tu nombre" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="onboard-age">¿Cuántos años tienes?</label>
+        <input type="number" id="onboard-age" placeholder="Edad" inputmode="numeric" min="1" max="120">
+      </div>
+    </div>
+    <div class="onboarding-actions">
+      <button class="btn-primary" id="onboard-profile-next">Continuar</button>
+    </div>
+  </div>
+
+  <div class="onboarding-step" id="onboard-step-meds">
+    <div class="onboarding-content">
+      <h1>Tus medicamentos</h1>
+      <p class="onboarding-sub">Agrega los medicamentos que tomas. Puedes agregar más de uno.</p>
+
+      <div id="onboard-med-list" class="onboard-med-list"></div>
+
+      <div class="form-group">
+        <label class="form-label" for="onboard-med-name">Nombre del medicamento</label>
+        <input type="text" id="onboard-med-name" placeholder="Ej: Omeprazol" autocomplete="off">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Dosis por toma</label>
+        <div class="dose-builder">
+          <div class="dose-qty-wrap">
+            <button class="dose-qty-btn" id="onboard-dose-qty-minus" aria-label="Menos">−</button>
+            <input type="number" id="onboard-med-dose-qty" value="1" min="0.5" step="0.5" inputmode="decimal" class="dose-qty-input">
+            <button class="dose-qty-btn" id="onboard-dose-qty-plus" aria-label="Más">+</button>
+          </div>
+          <select id="onboard-med-dose-unit" class="dose-unit-select">
+            <option value="pastilla">pastilla(s)</option>
+            <option value="cápsula">cápsula(s)</option>
+            <option value="comprimido">comprimido(s)</option>
+            <option value="gota">gota(s)</option>
+            <option value="cucharada">cucharada(s)</option>
+            <option value="cucharadita">cucharadita(s)</option>
+            <option value="ml">ml</option>
+            <option value="sobre">sobre(s)</option>
+            <option value="parche">parche(s)</option>
+            <option value="inhalación">inhalación(es)</option>
+            <option value="otro">otro...</option>
+          </select>
+        </div>
+        <input type="text" id="onboard-med-dose-custom" placeholder="Escribe la dosis" autocomplete="off" class="hidden mt-sm">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Horarios</label>
+        <div class="presets">
+          <button class="preset-btn active" data-onboard-count="1">1x/día</button>
+          <button class="preset-btn" data-onboard-count="2">2x/día</button>
+          <button class="preset-btn" data-onboard-count="3">3x/día</button>
+        </div>
+        <div class="time-slots" id="onboard-time-slots"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Días</label>
+        <div class="day-chips" id="onboard-day-chips">
+          <button class="day-chip selected" data-day="lun">L</button>
+          <button class="day-chip selected" data-day="mar">M</button>
+          <button class="day-chip selected" data-day="mie">X</button>
+          <button class="day-chip selected" data-day="jue">J</button>
+          <button class="day-chip selected" data-day="vie">V</button>
+          <button class="day-chip selected" data-day="sab">S</button>
+          <button class="day-chip selected" data-day="dom">D</button>
+        </div>
+      </div>
+
+      <button class="btn-secondary" id="onboard-add-med-btn">+ Agregar este medicamento</button>
+    </div>
+    <div class="onboarding-actions">
+      <button class="btn-primary" id="onboard-finish-btn">Ya tengo todos, empezar</button>
+      <button class="btn-text" id="onboard-skip-btn">Omitir por ahora</button>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app-root">
+
+  <!-- ============ ALARM BANNER ============ -->
+  <div class="alarm-banner" id="alarm-banner" role="alert" aria-live="assertive">
+    <div class="alarm-banner-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+    </div>
+    <div class="alarm-banner-text">
+      <strong id="alarm-banner-title">Es hora de tu medicamento</strong>
+      <span id="alarm-banner-detail"></span>
+    </div>
+    <button class="alarm-banner-dismiss" id="alarm-banner-dismiss" aria-label="Cerrar alarma">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
 
   <!-- ============ HEADER ============ -->
   <header class="header">
@@ -115,14 +218,15 @@
     </div>
 
     <div class="settings-section">
-      <h3>Recordatorios</h3>
+      <h3>Alarmas</h3>
       <p style="font-size:var(--text-sm);color:var(--text-secondary);margin-bottom:var(--space-md)">
-        Agrega alarmas a tu calendario para que suenen aunque la app esté cerrada.
+        Pastillero te avisa con una alarma mientras la app está abierta en tu celular.
       </p>
-      <button class="btn-secondary" id="generate-ics">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;margin-right:8px;vertical-align:middle"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-        Agregar recordatorios al calendario
+      <button class="btn-secondary" id="enable-alarms-btn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;margin-right:8px;vertical-align:middle"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        Activar alarmas
       </button>
+      <p id="alarms-status" style="font-size:var(--text-xs);color:var(--text-muted);margin-top:var(--space-sm)"></p>
     </div>
 
     <div class="settings-section" style="padding-bottom:120px">
@@ -173,36 +277,10 @@
   </div>
 
   <div class="panel-body" id="med-form">
-    <!-- Step 1: Identify -->
-    <p style="font-size:var(--text-sm);color:var(--text-secondary);font-weight:600;margin-bottom:var(--space-md)">Paso 1 · El medicamento</p>
-
-    <div class="photo-capture" id="photo-capture-area">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
-      <p>Toca para tomar foto de la caja<br><small style="color:var(--text-muted)">o escribe los datos abajo</small></p>
-    </div>
-    <input type="file" id="photo-input" accept="image/*" capture="environment" class="hidden">
-    <img id="photo-preview" class="photo-preview hidden" alt="Foto de la caja">
-    <div id="ocr-status" class="mt-sm"></div>
-
-    <div class="form-group mt-md">
+    <div class="form-group">
       <label class="form-label" for="med-name">Nombre del medicamento *</label>
       <input type="text" id="med-name" placeholder="Ej: Omeprazol" autocomplete="off">
     </div>
-
-    <div class="form-group">
-      <label class="form-label" for="med-lab">Laboratorio</label>
-      <input type="text" id="med-lab" placeholder="Ej: Bayer" autocomplete="off">
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="med-strength">Concentración</label>
-      <input type="text" id="med-strength" placeholder="Ej: 500mg" autocomplete="off">
-    </div>
-
-    <div class="divider"></div>
-
-    <!-- Step 2: Schedule -->
-    <p style="font-size:var(--text-sm);color:var(--text-secondary);font-weight:600;margin-bottom:var(--space-md)">Paso 2 · Cómo se toma</p>
 
     <div class="form-group">
       <label class="form-label">Dosis por toma</label>
@@ -252,20 +330,6 @@
         <button class="day-chip selected" data-day="vie">V</button>
         <button class="day-chip selected" data-day="sab">S</button>
         <button class="day-chip selected" data-day="dom">D</button>
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Color</label>
-      <div class="color-options" id="color-options">
-        <button class="color-option selected" data-color="#5B7FE8" style="background:#5B7FE8"></button>
-        <button class="color-option" data-color="#4CAF82" style="background:#4CAF82"></button>
-        <button class="color-option" data-color="#E8A940" style="background:#E8A940"></button>
-        <button class="color-option" data-color="#D45D5D" style="background:#D45D5D"></button>
-        <button class="color-option" data-color="#9B6FD4" style="background:#9B6FD4"></button>
-        <button class="color-option" data-color="#E87FA0" style="background:#E87FA0"></button>
-        <button class="color-option" data-color="#45B7C4" style="background:#45B7C4"></button>
-        <button class="color-option" data-color="#8D8D8D" style="background:#8D8D8D"></button>
       </div>
     </div>
 
